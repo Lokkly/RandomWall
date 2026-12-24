@@ -1,0 +1,79 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Geometry x:Key="Pine">M -1,0 L -1,-9 -13,-6 -7,-13 -11,-12 -5,-21 -9,-19 -4,-27 -7,-26 -3,-34 -5,-33 0,-49 5,-33 3,-34 7,-26 4,-27 9,-19 5,-21 11,-12 7,-13 13,-6 1,-9 1,0 Z</Geometry>
+  <Viewbox x:Key="Landscape" Stretch="UniformToFill" ClipToBounds="True">
+    <Canvas Width="560" Height="228">
+      <Canvas.Background>
+        <LinearGradientBrush StartPoint=".26,0" EndPoint=".34,.66">
+          <GradientStop Color="#647DD5" Offset="0"/>
+          <GradientStop Color="#ADA7DF" Offset=".37"/>
+          <GradientStop Color="#F5B6B6" Offset=".73"/>
+          <GradientStop Color="#FFE6AB" Offset="1"/>
+        </LinearGradientBrush>
+      </Canvas.Background>
+      <Ellipse Canvas.Left="269" Canvas.Top="-39" Width="239" Height="239">
+        <Ellipse.Fill>
+          <RadialGradientBrush>
+            <GradientStop Color="#FFF6C1"/>
+            <GradientStop Color="#99FFB790" Offset=".42"/>
+            <GradientStop Color="#00FFB790" Offset="1"/>
+          </RadialGradientBrush>
+        </Ellipse.Fill>
+      </Ellipse>
+      <Ellipse Canvas.Left="360" Canvas.Top="52" Width="57" Height="57" Fill="#FFF6CF"/>
+      <Path Fill="#64FFF2E5" Data="M0,41 Q33,36 59,40 Q80,37 97,42 L141,45 H0 Z
+              M154,67 L216,63 234,64 240,65 287,68 Z M294,38 L343,35 364,37 Z
+              M401,72 L456,67 Q471,62 492,63 L515,60 560,61 V69 Z M44,54 L116,51 165,55 Z"/>
+      <Path Fill="#394276" Data="M254,43 Q259,40 264,44 Q268,40 275,42 Q269,42 264,47 Q260,43 254,43 Z
+              M290,51 Q294,49 297,52 Q300,49 305,50 Q300,51 297,54 Q295,52 290,51 Z
+              M283,30 Q286,28 289,31 Q293,28 296,29 Q291,30 289,33 Q286,30 283,30 Z"/>
+      <Path Fill="#DB94A8" Data="M120,141 L208,94 222,96 254,83 267,90 277,90 310,104 337,93 349,97 374,87 388,90 402,86 434,107 488,118 524,146 Z"/>
+      <Path Fill="#A577A9" Data="M58,140 L126,85 185,100 208,90 235,101 246,99 277,110 291,108 335,125 375,136 453,149 H122 Z"/>
+      <Path Fill="#846FA7" Data="M269,143 L326,124 346,121 373,109 400,105 407,100 419,101 455,85 465,86 515,58 560,65 V156 Z"/>
+      <Path Fill="#68689F" Data="M0,86 L53,75 69,80 82,76 123,48 140,63 152,64 167,77 185,82 219,101 241,106 266,119 337,147 H0 Z"/>
+      <Path Fill="#DCA2AF" Data="M123,48 L140,63 152,64 167,77 185,82 219,101 197,96 166,84 145,72 141,76 126,57 113,68 Z"/>
+      <Path Fill="#4D5890" Data="M0,61 L36,76 52,80 66,90 96,92 124,108 155,111 191,126 237,132 259,142 316,148 H0 Z"/>
+      <Path Fill="#515890" Data="M307,148 L385,128 411,126 433,117 448,115 459,108 486,101 525,79 560,80 V151 Z"/>
+      <Path Data="M0,144 H560 V228 H0Z">
+        <Path.Fill>
+          <LinearGradientBrush StartPoint=".7,0" EndPoint=".7,1">
+            <GradientStop Color="#FDA98E"/>
+            <GradientStop Offset=".25" Color="#CB87AA"/>
+            <GradientStop Offset=".62" Color="#716BB1"/>
+            <GradientStop Offset="1" Color="#424F95"/>
+          </LinearGradientBrush>
+        </Path.Fill>
+      </Path>
+      <Path Fill="#FFDC9D" Data="M350,145 H425 L404,147 H373 Z M363,149 H409 L387,151 Z M354,154 L390,152 419,154 Z M372,157 H398 L409,158 Z M359,162 L387,161 416,163 Z M363,168 L399,167 406,169 Z M374,173 H391 L411,174 Z M328,179 H410 L369,181 Z"/>
+      <Path Fill="#515590" Opacity=".63" Data="M134,145 H305 L258,148 283,150 179,154 Z M500,148 L396,150 473,151 453,154 527,155 Z M223,161 L333,160 289,163 Z M332,166 L256,168 325,169 Z"/>
+      <Path Fill="#343F78" Data="M0,79 Q51,97 84,118 L113,124 149,138 231,147 268,151 H0 Z M560,86 L491,120 460,129 445,137 381,144 H560 Z"/>
+      <Path Fill="#222F60" Data="M0,126 L85,141 151,167 279,179 310,191 449,212 560,213 V228 H0 Z M306,200 L425,177 448,168 501,160 560,130 V228 H251 Z"/>
+      <Canvas>
+        <Canvas.Resources>
+          <Style TargetType="Path"><Setter Property="Fill" Value="#202D59"/><Setter Property="Data" Value="{StaticResource Pine}"/></Style>
+        </Canvas.Resources>
+        <Path RenderTransform="1.2,0,0,1.3,9,147"/>
+        <Path RenderTransform=".93,0,0,1,25,142"/>
+        <Path RenderTransform=".7,0,0,.8,43,142"/>
+        <Path RenderTransform=".55,0,0,.6,56,145"/>
+        <Path RenderTransform=".8,0,0,.95,68,146"/>
+        <Path RenderTransform=".57,0,0,.7,78,149"/>
+        <Path RenderTransform=".62,0,0,.61,93,150"/>
+        <Path RenderTransform=".42,0,0,.52,102,152"/>
+        <Path RenderTransform=".8,0,0,.9,119,164"/>
+        <Path RenderTransform=".53,0,0,.63,134,168"/>
+        <Path RenderTransform=".4,0,0,.53,144,167"/>
+        <Path RenderTransform=".28,0,0,.38,423,181"/>
+        <Path RenderTransform=".49,0,0,.63,438,177"/>
+        <Path RenderTransform=".3,0,0,.4,447,173"/>
+        <Path RenderTransform=".61,0,0,.77,460,175"/>
+        <Path RenderTransform=".49,0,0,.55,469,171"/>
+        <Path RenderTransform=".9,0,0,1,485,170"/>
+        <Path RenderTransform=".65,0,0,.8,497,168"/>
+        <Path RenderTransform="1.15,0,0,1.3,512,164"/>
+        <Path RenderTransform="1.35,0,0,1.85,533,160"/>
+        <Path RenderTransform="1.8,0,0,1.5,554,152"/>
+      </Canvas>
+    </Canvas>
+  </Viewbox>
+</ResourceDictionary>

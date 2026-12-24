@@ -1,0 +1,46 @@
+<Project ToolsVersion="4.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>RandomWall</AssemblyName>
+    <RootNamespace>RandomWall</RootNamespace>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <OutputPath>bin\</OutputPath>
+    <ApplicationIcon>src\RandomWall.ico</ApplicationIcon>
+    <ApplicationManifest>src\app.manifest</ApplicationManifest>
+    <StartupObject>RandomWall.Program</StartupObject>
+    <Optimize>true</Optimize>
+    <DebugType>none</DebugType>
+    <CodePage>65001</CodePage>
+  </PropertyGroup>
+  <!-- build.cmd uses the framework assemblies shipped with Windows. -->
+  <PropertyGroup Condition="'$(UseRuntimeAssemblies)' == 'true'">
+    <_TargetFrameworkDirectories>$(MSBuildToolsPath)</_TargetFrameworkDirectories>
+    <_FullFrameworkReferenceAssemblyPaths>$(MSBuildToolsPath)</_FullFrameworkReferenceAssemblyPaths>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(TestBuild)' == 'true'">
+    <OutputType>Exe</OutputType>
+    <AssemblyName>RandomWall.Tests</AssemblyName>
+    <StartupObject>RandomWall.TestRunner</StartupObject>
+    <IntermediateOutputPath>obj\tests\</IntermediateOutputPath>
+    <OutputPath>.build\tests\</OutputPath>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(TestBuild)' == 'true'">
+    <Compile Include="tests\*.cs"/>
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="System"/>
+    <Reference Include="System.Core"/>
+    <Reference Include="System.Drawing"/>
+    <Reference Include="System.Windows.Forms"/>
+    <Reference Include="System.Xml"/>
+    <Reference Include="System.Xml.Linq"/>
+    <Reference Include="System.Xaml"/>
+    <Reference Include="WindowsBase"/>
+    <Reference Include="PresentationFramework"/>
+    <Reference Include="PresentationCore"/>
+    <Compile Include="src\*.cs"/>
+    <Page Include="src\MainWindow.xaml"/>
+    <Page Include="src\Landscape.xaml"/>
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets"/>
+</Project>
