@@ -88,7 +88,8 @@
   </Window.Resources>
   <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Focusable="False">
     <StackPanel>
-      <Grid Height="220" Background="#263556" ClipToBounds="True">
+      <Grid x:Name="PreviewFrame" Height="220" Margin="26,12,26,0" Background="#263556"
+            SizeChanged="ResizePreview">
         <ContentControl x:Name="Cover" Content="{StaticResource Landscape}" Focusable="False"/>
         <Image x:Name="Photo" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
         <Border>
@@ -101,7 +102,7 @@
             </LinearGradientBrush>
           </Border.Background>
         </Border>
-        <DockPanel VerticalAlignment="Bottom" Margin="26,0,26,21" TextElement.Foreground="White">
+        <DockPanel VerticalAlignment="Bottom" Margin="19,0,18,17" TextElement.Foreground="White">
           <Button x:Name="PreviewButton" DockPanel.Dock="Right" Margin="15,0,0,0" Height="40" Width="40"
                   Visibility="Collapsed" Padding="0" Background="#44FFFFFF" VerticalAlignment="Bottom"
                   Click="AnotherPreview" ToolTip="Показать другое изображение без смены обоев"

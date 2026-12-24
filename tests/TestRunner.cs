@@ -50,7 +50,7 @@ namespace RandomWall
         private static void Render(MainWindow window, string name)
         {
             var view = (ScrollViewer)window.Content;
-            view.Background = System.Windows.Media.Brushes.White;
+            view.Background = window.Background;
             view.InvalidateMeasure();
             view.UpdateLayout();
             view.Measure(new System.Windows.Size(544, 800));
@@ -59,6 +59,22 @@ namespace RandomWall
             view.UpdateLayout();
             var target = new RenderTargetBitmap(544, height, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
             target.Render(view);
+
+            var frame = window.PreviewFrame;
+            var origin = frame.TranslatePoint(new System.Windows.Point(), view);
+            int left = (int)Math.Round(origin.X), top = (int)Math.Round(origin.Y);
+            int right = (int)Math.Round(origin.X + frame.ActualWidth) - 1;
+            int bottom = (int)Math.Round(origin.Y + frame.ActualHeight) - 1;
+            var pixel = new int[1];
+            foreach (int inset in new[] { 0, 10 })
+            foreach (int x in new[] { left + inset, right - inset })
+            foreach (int y in new[] { top + inset, bottom - inset })
+            {
+                target.CopyPixels(new Int32Rect(x, y, 1, 1), pixel, 4, 0);
+                bool white = pixel[0] == Color.White.ToArgb();
+                Check(white == (inset == 0), name + ": unexpected preview corner pixel at " + x + ", " + y);
+            }
+
             var encoder = new PngBitmapEncoder();
             encoder.Frames.Add(BitmapFrame.Create(target));
             using (var output = File.Create(System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, name + ".png")))

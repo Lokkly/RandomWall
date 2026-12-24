@@ -1,10 +1,12 @@
 using System;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
+using System.Windows.Media;
 using System.Windows.Threading;
 
 namespace RandomWall
@@ -60,6 +62,27 @@ namespace RandomWall
             RefreshFolder();
             RefreshControls();
             Schedule();
+        }
+
+        [DllImport("dwmapi.dll")]
+        private static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref uint color, int size);
+
+        protected override void OnSourceInitialized(EventArgs e)
+        {
+            base.OnSourceInitialized(e);
+            if (SystemParameters.HighContrast) return;
+
+            // Keep the native frame and buttons. Older Windows versions ignore these attributes.
+            const int captionColor = 35, textColor = 36;
+            IntPtr hwnd = new WindowInteropHelper(this).Handle;
+            uint white = 0x00FFFFFF, black = 0x00000000;
+            if (DwmSetWindowAttribute(hwnd, captionColor, ref white, sizeof(uint)) >= 0)
+                DwmSetWindowAttribute(hwnd, textColor, ref black, sizeof(uint));
+        }
+
+        private void ResizePreview(object sender, SizeChangedEventArgs e)
+        {
+            PreviewFrame.Clip = new RectangleGeometry(new Rect(e.NewSize), 16, 16);
         }
 
         private bool HasFolder { get { return !string.IsNullOrWhiteSpace(settings.Folder); } }
