@@ -1,0 +1,135 @@
+<Window x:Class="RandomWall.GalleryWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="884" Height="662" MinWidth="436" MinHeight="360"
+        Title="RandomWall — Галерея" WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="White" Foreground="#16243B" FontFamily="Segoe UI" FontSize="14"
+        Language="ru-RU" UseLayoutRounding="True" Loaded="LoadFolder" KeyDown="Navigate">
+  <Window.Resources>
+    <Style x:Key="SmallButton" TargetType="Button">
+      <Setter Property="Background" Value="#EEF4FE"/>
+      <Setter Property="Foreground" Value="#1C62DC"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Padding" Value="14,8"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border CornerRadius="8" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}">
+              <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#DCEAFF"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter Property="Background" Value="#CADFFF"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="Tile" TargetType="Button">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Grid RenderOptions.BitmapScalingMode="HighQuality">
+              <Border Background="#EEF2F8" CornerRadius="12"/>
+              <Border Background="{TemplateBinding Background}" CornerRadius="12"/>
+              <Border CornerRadius="12" BorderThickness="1" BorderBrush="#15163458"/>
+              <Border x:Name="Hover" CornerRadius="12" Visibility="Collapsed">
+                <Border.Background>
+                  <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Color="#00071A36" Offset=".45"/>
+                    <GradientStop Color="#D4071A36" Offset="1"/>
+                  </LinearGradientBrush>
+                </Border.Background>
+                <TextBlock Text="{TemplateBinding Content}" Foreground="White" FontSize="12"
+                           TextTrimming="CharacterEllipsis" Margin="10,0,10,9" VerticalAlignment="Bottom"/>
+              </Border>
+              <Border x:Name="Selected" CornerRadius="12" BorderThickness="3" BorderBrush="#216DEE" Visibility="Collapsed">
+                <Border Width="23" Height="23" CornerRadius="12" Background="#216DEE" Margin="6"
+                        BorderThickness="1.5" BorderBrush="White" VerticalAlignment="Top" HorizontalAlignment="Right">
+                  <Path Data="M0,5 L4,9 11,1" Stroke="White" StrokeThickness="2" StrokeLineJoin="Round"
+                        VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                </Border>
+              </Border>
+              <TextBlock x:Name="Unreadable" Visibility="Collapsed" Text="Нет доступа" Foreground="#697B92"
+                         VerticalAlignment="Center" HorizontalAlignment="Center" FontSize="12"/>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Hover" Property="Visibility" Value="Visible"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Hover" Property="Visibility" Value="Visible"/></Trigger>
+              <Trigger Property="Tag" Value="active"><Setter TargetName="Selected" Property="Visibility" Value="Visible"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Unreadable" Property="Visibility" Value="Visible"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter Property="Opacity" Value=".80"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Window.Resources>
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="83"/><RowDefinition/><RowDefinition Height="68"/>
+    </Grid.RowDefinitions>
+    <DockPanel Margin="22,0">
+      <Button DockPanel.Dock="Right" Style="{StaticResource SmallButton}" Width="36" Height="36" Padding="0" Margin="10,0,0,0"
+              ToolTip="Обновить список" AutomationProperties.Name="Обновить список" Click="LoadFolder">
+        <Path Data="M18,8 A8,8 0 0 0 4,4 L2,6 M2,1 V6 H7 M2,12 A8,8 0 0 0 16,16 L18,14 M18,19 V14 H13"
+              Stroke="#1C62DC" StrokeLineJoin="Round" StrokeThickness="1.7" Width="20" Height="20"/>
+      </Button>
+      <Border DockPanel.Dock="Right" Background="#F3F6FB" CornerRadius="8" Width="178" Height="36" Padding="10,0">
+        <DockPanel>
+          <Path VerticalAlignment="Center" Stroke="#647893" StrokeThickness="1.6" Margin="0,0,8,0"
+                Data="M7,1 A6,6 0 1 1 6.99,1 Z M11.5,11.5 L16,16"/>
+          <Grid>
+            <TextBlock x:Name="Hint" Text="Поиск по имени" VerticalAlignment="Center" Foreground="#657893" IsHitTestVisible="False"/>
+            <TextBox x:Name="Search" Background="Transparent" BorderThickness="0" Padding="0" VerticalContentAlignment="Center"
+                     AutomationProperties.Name="Поиск по имени" TextChanged="FilterChanged" MaxLength="255"/>
+          </Grid>
+        </DockPanel>
+      </Border>
+      <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+        <TextBlock x:Name="Folder" FontWeight="SemiBold" FontSize="21" TextTrimming="CharacterEllipsis"/>
+        <TextBlock x:Name="Count" Margin="0,3,0,0" FontSize="13" Foreground="#586B86" TextTrimming="CharacterEllipsis"/>
+      </StackPanel>
+    </DockPanel>
+    <ScrollViewer Grid.Row="1" x:Name="Scroll" Margin="22,0,5,0" Focusable="False"
+                  HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Visible"
+                  ScrollChanged="ScrollChanged" SizeChanged="ViewportChanged">
+      <ScrollViewer.Resources>
+        <Style TargetType="ScrollBar">
+          <Setter Property="Width" Value="17"/>
+          <Setter Property="Template">
+            <Setter.Value>
+              <ControlTemplate TargetType="ScrollBar">
+                <Track x:Name="PART_Track" IsDirectionReversed="True" Orientation="Vertical">
+                  <Track.Thumb>
+                    <Thumb MinHeight="34" Cursor="Hand">
+                      <Thumb.Template>
+                        <ControlTemplate TargetType="Thumb">
+                          <Border Margin="6,1,4,1" Background="#BDCBDE" CornerRadius="4"/>
+                        </ControlTemplate>
+                      </Thumb.Template>
+                    </Thumb>
+                  </Track.Thumb>
+                  <Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0"/></Track.DecreaseRepeatButton>
+                  <Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0"/></Track.IncreaseRepeatButton>
+                </Track>
+              </ControlTemplate>
+            </Setter.Value>
+          </Setter>
+        </Style>
+      </ScrollViewer.Resources>
+      <Canvas x:Name="GridCanvas" Background="Transparent"/>
+    </ScrollViewer>
+    <TextBlock Grid.Row="1" x:Name="Empty" Foreground="#586B86" Text="Загрузка…" TextWrapping="Wrap"
+               VerticalAlignment="Center" HorizontalAlignment="Center" Margin="32,0"/>
+    <DockPanel Grid.Row="2" Margin="22,0" VerticalAlignment="Center">
+      <Button DockPanel.Dock="Right" Style="{StaticResource SmallButton}" Content="Готово" IsCancel="True"
+              Width="94" Margin="14,0,0,0"/>
+      <TextBlock x:Name="Status" VerticalAlignment="Center" Foreground="#506884" TextWrapping="Wrap"
+                 Text="Нажмите на изображение, чтобы установить его на рабочий стол."/>
+    </DockPanel>
+  </Grid>
+</Window>

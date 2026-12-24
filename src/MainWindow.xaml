@@ -9,6 +9,7 @@
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="Landscape.xaml"/>
+        <ResourceDictionary Source="IntervalMenu.xaml"/>
       </ResourceDictionary.MergedDictionaries>
       <SolidColorBrush x:Key="Blue" Color="#1C62DC"/>
       <Style TargetType="Button">
@@ -120,6 +121,17 @@
           <Button x:Name="BrowseButton" DockPanel.Dock="Right" VerticalAlignment="Center"
                   Background="{StaticResource Blue}" Foreground="White" Click="Browse"
                   Content="Выбрать папку" Margin="12,0,0,0"/>
+          <Button x:Name="GalleryButton" DockPanel.Dock="Right" VerticalAlignment="Center"
+                  Margin="10,0,0,0" Background="#EAF2FF" Foreground="{StaticResource Blue}" Padding="12,8"
+                  Click="OpenGallery" Visibility="Collapsed" AutomationProperties.Name="Галерея"
+                  ToolTip="Показать все изображения из папки">
+            <StackPanel Orientation="Horizontal">
+              <Path Stroke="{StaticResource Blue}" StrokeThickness="1.5" StrokeLineJoin="Round"
+                    Width="18" Height="18" Margin="0,0,7,0" VerticalAlignment="Center"
+                    Data="M2,2 H7 V7 H2 Z M11,2 H16 V7 H11 Z M2,11 H7 V16 H2 Z M11,11 H16 V16 H11 Z"/>
+              <TextBlock Text="Галерея"/>
+            </StackPanel>
+          </Button>
           <Border DockPanel.Dock="Left" Width="42" Height="42" Background="#EAF2FF" CornerRadius="10" Margin="0,0,13,0">
             <Path Style="{StaticResource LineIcon}" Stroke="{StaticResource Blue}" Fill="#C9DFFF"
                   Data="M2,8 V6 Q2,4 4,4 H9 L12,7 H20 Q22,7 22,9 V18 Q22,20 20,20 H4 Q2,20 2,18 Z M2,10 H22"/>
@@ -141,7 +153,7 @@
           <Path Style="{StaticResource LineIcon}" Data="M12,2.7 A9.3,9.3 0 1 1 11.99,2.7 Z M12,6.6 V12 L16,14.4"/>
           <TextBlock Margin="13,0,0,0" VerticalAlignment="Center" Text="Менять по таймеру"/>
           <Button x:Name="IntervalButton" Width="142" HorizontalAlignment="Right" VerticalAlignment="Center"
-                  Click="ChooseInterval" Padding="12,7" AutomationProperties.Name="Интервал смены обоев">
+                  Click="ChooseInterval" KeyDown="IntervalButtonKeyDown" Padding="12,7" AutomationProperties.Name="Интервал смены обоев">
             <DockPanel Width="118">
               <Path DockPanel.Dock="Right" VerticalAlignment="Center" Data="M1,1 L6,6 11,1" Stroke="#4C6180" StrokeThickness="1.6"/>
               <TextBlock x:Name="IntervalLabel" Text="Выключено"/>
@@ -154,7 +166,19 @@
             <TextBlock Margin="13,0,0,0" VerticalAlignment="Center" Text="Менять при входе в Windows"/>
           </StackPanel>
         </CheckBox>
+        <DockPanel Height="47">
+          <CheckBox x:Name="ShortcutSwitch" DockPanel.Dock="Right" Margin="14,0,0,0" Click="ToggleShortcut"
+                    AutomationProperties.Name="Использовать горячие клавиши"/>
+          <Button x:Name="ShortcutButton" DockPanel.Dock="Right" VerticalAlignment="Center"
+                  Padding="12,7" Click="EditShortcut" ToolTip="Изменить сочетание клавиш"
+                  AutomationProperties.Name="Изменить горячие клавиши"/>
+          <StackPanel Orientation="Horizontal">
+            <Path Style="{StaticResource LineIcon}" Data="M3,5 H21 Q22,5 22,6 V18 Q22,19 21,19 H3 Q2,19 2,18 V6 Q2,5 3,5 Z M6,9 H6.5 M10,9 H10.5 M14,9 H14.5 M18,9 H18.5 M6,12 H6.5 M10,12 H10.5 M14,12 H14.5 M18,12 H18.5 M8,15.5 H16"/>
+            <TextBlock Margin="13,0,0,0" VerticalAlignment="Center" Text="Горячие клавиши"/>
+          </StackPanel>
+        </DockPanel>
         <TextBlock x:Name="TimerInfo" TextWrapping="Wrap" FontSize="13" Foreground="#4C6180" Margin="0,5,0,0" Visibility="Collapsed"/>
+        <TextBlock x:Name="ShortcutWarning" TextWrapping="Wrap" FontSize="14" Foreground="#B03420" Margin="0,8,0,0" Visibility="Collapsed"/>
         <TextBlock x:Name="Warning" TextWrapping="Wrap" FontSize="14" Foreground="#B03420" Margin="0,8,0,0" Visibility="Collapsed"/>
         <Button x:Name="ApplyButton" Margin="0,15,0,0" Background="{StaticResource Blue}" Height="48"
                 Foreground="White" FontSize="16" Click="ChangeNow" IsDefault="True" IsEnabled="False"

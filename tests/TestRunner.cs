@@ -6,6 +6,7 @@ using System.IO;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media.Imaging;
 
 namespace RandomWall
@@ -70,7 +71,8 @@ namespace RandomWall
             string folder = Directory.CreateDirectory(System.IO.Path.Combine(dir, "Фото & Лето")).FullName;
             bool registered = false;
             var applied = new List<string>();
-            var w = new MainWindow(file, applied.Add, () => registered, value => registered = value);
+            var w = new MainWindow(file, applied.Add, () => registered, value => registered = value,
+                (modifiers, key) => { if (key == Key.B) throw new InvalidOperationException("Busy"); });
             Check(!w.ApplyButton.IsEnabled && !w.Login.IsEnabled, "Nothing should run on first launch.");
             Render(w, "empty");
             Check(!await w.OpenFolder(folder), "An empty folder was accepted.");
@@ -105,6 +107,10 @@ namespace RandomWall
             Check(applied.Count == 3, "Preview should not change wallpaper.");
             Check(await w.Run(Operation.Manual) && applied[3] == a, "Must install the visible preview.");
             Check(Settings.Load(file).LastPicture == a, "Last picture must persist. " + w.Warning.Text);
+            await w.CheckNewFeatures(folder, a, b, file);
+            applied.RemoveRange(4, applied.Count - 4);
+            w.ConfigureShortcut(ModifierKeys.None, Key.None);
+            Check(!w.RunInTray && !Settings.Load(file).HotkeyEnabled, "Disabling hotkey must persist.");
             w.Login.IsChecked = true;
             w.ChangeLogin(null, null);
             Check(registered, "Login setting should be enabled.");
@@ -121,19 +127,19 @@ namespace RandomWall
             Check(w.Login.IsChecked == true && registered, "Timer should be independent of login.");
             w.Close();
 
-            var login = new MainWindow(file, applied.Add, () => registered, value => registered = value);
+            var login = new MainWindow(file, applied.Add, () => registered, value => registered = value, delegate { });
             await login.Start(true);
             Check(applied.Count == 6 && applied[5] == a, "Login must change the image once without repeating.");
             Check(login.exiting && !login.IsVisible, "A login without a timer should quit.");
             var denied = new MainWindow(file, path => { throw new InvalidOperationException("Denied"); },
-                () => false, value => { throw new InvalidOperationException("Denied"); });
+                () => false, value => { throw new InvalidOperationException("Denied"); }, delegate { });
             Check(!await denied.Run(Operation.Automatic), "Shell failure should be reported.");
             Check(denied.Warning.Text == "Denied" && Settings.Load(file).LastPicture == a, "Failure state.");
             denied.Login.IsChecked = true;
             denied.ChangeLogin(null, null);
             Check(denied.Login.IsChecked == false, "Login failure should revert switch.");
             denied.Close();
-            var quick = new MainWindow(file, applied.Add, () => false, value => { });
+            var quick = new MainWindow(file, applied.Add, () => false, value => { }, delegate { });
             Task<bool> change = quick.Run(Operation.Manual);
             quick.Close();
             Check(await change && quick.exiting && applied.Count == 7 && applied[6] == b,

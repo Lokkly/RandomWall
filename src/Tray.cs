@@ -52,7 +52,7 @@ namespace RandomWall
 
         protected override void OnClosing(CancelEventArgs e)
         {
-            if (!exiting && settings.Minutes > 0)
+            if (!exiting && RunInTray)
             {
                 e.Cancel = true;
                 MinimizeToTray();
@@ -67,11 +67,20 @@ namespace RandomWall
             base.OnClosing(e);
         }
 
+        protected override void OnStateChanged(EventArgs e)
+        {
+            base.OnStateChanged(e);
+            if (!exiting && RunInTray && WindowState == WindowState.Minimized)
+                MinimizeToTray();
+        }
+
         protected override void OnClosed(EventArgs e)
         {
             exiting = true;
             timer.Stop();
             if (working != null) working.Cancel();
+            if (counting != null) counting.Cancel();
+            if (hotkey != null) hotkey.Dispose();
             if (tray != null)
             {
                 tray.Visible = false;

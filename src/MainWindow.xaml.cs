@@ -5,14 +5,13 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
-using System.Windows.Media;
 using System.Windows.Threading;
 
 namespace RandomWall
 {
     public partial class MainWindow : Window
     {
-        private enum Operation { Preview, Another, Manual, Automatic }
+        private enum Operation { Preview, Another, Manual, Automatic, Tile }
 
         private readonly string settingsFile;
         private readonly Action<string> apply;
@@ -22,9 +21,13 @@ namespace RandomWall
         private Settings settings;
         private Selection selection;
         private CancellationTokenSource working;
+        private CancellationTokenSource counting;
+        private GalleryWindow gallery;
+        private string pictureStatus;
         private bool committing, previewing, changingFolder, startupAvailable = true;
 
-        internal MainWindow(string settingsFile, Action<string> apply, Func<bool> getStartup, Action<bool> setStartup)
+        internal MainWindow(string settingsFile, Action<string> apply, Func<bool> getStartup, Action<bool> setStartup,
+            Action<System.Windows.Input.ModifierKeys, System.Windows.Input.Key> register = null)
         {
             InitializeComponent();
             MaxHeight = SystemParameters.WorkArea.Height;
@@ -47,6 +50,13 @@ namespace RandomWall
             if (!HasFolder || Array.IndexOf(Intervals, settings.Minutes) < 0) settings.Minutes = 0;
             Recursive.IsChecked = settings.Recursive;
             timer.Tick += TimerTick;
+            if (register == null)
+            {
+                hotkey = new GlobalHotkey(ShortcutPressed);
+                register = hotkey.Set;
+            }
+            bindShortcut = register;
+            InitializeShortcut();
             RefreshFolder();
             RefreshControls();
             Schedule();
@@ -59,9 +69,9 @@ namespace RandomWall
             // A login launch runs once, unless the timer also needs to keep running.
             if (!atLogin || !HasFolder) Restore();
             if (!HasFolder) return;
-            if (atLogin && settings.Minutes > 0) MinimizeToTray();
+            if (atLogin && RunInTray) MinimizeToTray();
             bool success = await Run(atLogin ? Operation.Automatic : Operation.Preview);
-            if (atLogin && !IsVisible && !exiting && settings.Minutes == 0)
+            if (atLogin && !IsVisible && !exiting && !RunInTray)
             {
                 if (success) Close();
                 else Restore();
@@ -77,15 +87,19 @@ namespace RandomWall
             FolderPath.ToolTip = settings.Folder;
             FolderName.ToolTip = settings.Folder;
             BrowseButton.Content = "Изменить";
-            BrowseButton.Background = new SolidColorBrush(Color.FromRgb(235, 242, 255));
-            BrowseButton.Foreground = (Brush)FindResource("Blue");
+            BrowseButton.ClearValue(BackgroundProperty);
+            BrowseButton.ClearValue(ForegroundProperty);
+            GalleryButton.Visibility = Visibility.Visible;
         }
 
         private void RefreshControls()
         {
-            BrowseButton.IsEnabled = Recursive.IsEnabled = !committing;
+            BrowseButton.IsEnabled = !committing;
+            Recursive.IsEnabled = working == null;
+            GalleryButton.IsEnabled = HasFolder && working == null;
+            ShortcutSwitch.IsEnabled = ShortcutButton.IsEnabled = HasFolder && !committing;
             ApplyButton.IsEnabled = HasFolder && working == null;
-            PreviewButton.Visibility = selection != null && selection.Count > 1
+            PreviewButton.Visibility = selection != null && selection.Count > (selection.InFolder ? 1 : 0)
                 ? Visibility.Visible : Visibility.Collapsed;
             PreviewButton.IsEnabled = working == null;
             Login.IsEnabled = startupAvailable && (Login.IsChecked == true || (HasFolder && selection != null));
@@ -149,19 +163,59 @@ namespace RandomWall
             await OpenFolder(files[0]);
         }
 
-        internal Task<bool> OpenFolder(string path)
+        internal async Task<bool> OpenFolder(string path)
         {
+            bool firstFolder = !HasFolder;
             settings.Folder = path;
             RefreshFolder();
             selection = null;
-            return Run(Operation.Preview, true);
+            bool ok = await Run(Operation.Preview, true);
+            if (firstFolder && !exiting) { InitializeShortcut(); Schedule(); }
+            return ok;
         }
 
         private async void ChangeRecursion(object sender, RoutedEventArgs e)
         {
-            settings.Recursive = Recursive.IsChecked == true;
-            if (HasFolder) await Run(Operation.Preview, true);
-            else Save();
+            await SetRecursive(Recursive.IsChecked == true);
+        }
+
+        private async Task SetRecursive(bool enabled)
+        {
+            settings.Recursive = enabled;
+            if (!HasFolder) { Save(); return; }
+            if (selection == null) { await Run(Operation.Preview, true); return; }
+
+            // Recursion changes the candidate list, never the displayed image or timer.
+            if (counting != null) counting.Cancel();
+            var job = counting = new CancellationTokenSource();
+            string folder = settings.Folder;
+            Warn("");
+            Save();
+            try
+            {
+                var files = await Task.Run(() => Pictures.Scan(folder, enabled, job.Token), job.Token);
+                if (job.IsCancellationRequested) return;
+                selection.Count = files.Count;
+                selection.InFolder = files.Exists(f => string.Equals(f, selection.FileName, StringComparison.OrdinalIgnoreCase));
+                Description.Text = pictureStatus + "  ·  " + FileCount(files.Count);
+                RefreshControls();
+            }
+            catch (OperationCanceledException) { }
+            catch (Exception) { if (!job.IsCancellationRequested) Warn("Не удалось обновить список файлов."); }
+            finally
+            {
+                if (counting == job) counting = null;
+                job.Dispose();
+            }
+        }
+
+        private void OpenGallery(object sender, RoutedEventArgs e)
+        {
+            if (!HasFolder || working != null || gallery != null) return;
+            gallery = new GalleryWindow(settings.Folder, settings.Recursive, settings.LastPicture,
+                (path, count) => Run(Operation.Tile, false, path, count)) { Owner = this };
+            try { gallery.ShowDialog(); }
+            finally { gallery = null; }
         }
 
         private void ChangeLogin(object sender, RoutedEventArgs e)
@@ -191,24 +245,25 @@ namespace RandomWall
             await Run(selection == null ? Operation.Preview : Operation.Manual);
         }
 
-        private static string FileCount(int n)
+        internal static string FileCount(int n)
         {
             int digit = n % 10;
             if (n % 100 >= 11 && n % 100 <= 14) return n + " файлов";
             return n + (digit == 1 ? " файл" : digit >= 2 && digit <= 4 ? " файла" : " файлов");
         }
 
-        private async Task<bool> Run(Operation operation, bool saveFolder = false)
+        private async Task<bool> Run(Operation operation, bool saveFolder = false, string tile = null, int tileCount = 0)
         {
             if (exiting || committing || changingFolder || !HasFolder) return false;
             if (working != null) working.Cancel();
+            if (counting != null) counting.Cancel();
             bool applied = false;
             var job = new CancellationTokenSource();
             working = job;
             timer.Stop();
-            committing = operation == Operation.Manual || operation == Operation.Automatic;
+            committing = operation == Operation.Manual || operation == Operation.Automatic || operation == Operation.Tile;
             string avoid = operation == Operation.Another && selection != null ? selection.FileName : settings.LastPicture;
-            string preferred = operation == Operation.Manual && previewing && selection != null ? selection.FileName : null;
+            var explicitPreview = operation == Operation.Manual && previewing ? selection : null;
             string folder = settings.Folder;
             bool recursive = settings.Recursive;
             Warn("");
@@ -216,7 +271,17 @@ namespace RandomWall
             RefreshControls();
             try
             {
-                Selection next = await Task.Run(() => Selection.Next(folder, recursive, avoid, preferred, job.Token), job.Token);
+                Selection next = await Task.Run(() =>
+                {
+                    if (operation == Operation.Tile) return Selection.FromFile(tile, tileCount);
+                    if (explicitPreview != null)
+                    {
+                        var current = Selection.FromFile(explicitPreview.FileName, explicitPreview.Count);
+                        current.InFolder = explicitPreview.InFolder;
+                        return current;
+                    }
+                    return Selection.Next(folder, recursive, avoid, job.Token);
+                }, job.Token);
                 job.Token.ThrowIfCancellationRequested();
                 selection = next;
                 previewing = true;
@@ -225,7 +290,8 @@ namespace RandomWall
                 Caption.Text = System.IO.Path.GetFileName(next.FileName);
                 Caption.ToolTip = next.FileName;
                 Caption.FontSize = 22;
-                Description.Text = "Предпросмотр  ·  " + FileCount(next.Count);
+                pictureStatus = "Предпросмотр";
+                Description.Text = pictureStatus + "  ·  " + FileCount(next.Count);
                 if (committing)
                 {
                     await Task.Run(() => apply(next.FileName));
@@ -233,7 +299,9 @@ namespace RandomWall
                     previewing = false;
                     settings.LastPicture = next.FileName;
                     Save();
-                    Description.Text = "Обои установлены в " + DateTime.Now.ToString("HH:mm") + "  ·  " + FileCount(next.Count);
+                    pictureStatus = "Обои установлены в " + DateTime.Now.ToString("HH:mm");
+                    Description.Text = pictureStatus + "  ·  " + FileCount(next.Count);
+                    if (gallery != null && operation != Operation.Tile) gallery.MarkApplied(next.FileName);
                 }
                 return true;
             }
@@ -266,7 +334,7 @@ namespace RandomWall
                     working = null;
                     committing = false;
                     RefreshControls();
-                    bool finish = closeAfterApply && applied && settings.Minutes == 0;
+                    bool finish = closeAfterApply && applied && !RunInTray;
                     closeAfterApply = false;
                     if (!exiting && finish) Close();
                     else if (!exiting) Schedule();
@@ -284,24 +352,6 @@ namespace RandomWall
             return hours + (hours == 1 ? " час" : hours < 5 || hours == 24 ? " часа" : " часов");
         }
 
-        private void ChooseInterval(object sender, RoutedEventArgs e)
-        {
-            var menu = new ContextMenu
-            {
-                PlacementTarget = IntervalButton,
-                Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom,
-                MinWidth = IntervalButton.ActualWidth,
-                FontSize = 14
-            };
-            foreach (int minutes in Intervals)
-            {
-                var item = new MenuItem { Header = IntervalName(minutes), IsChecked = minutes == settings.Minutes };
-                item.Click += delegate { SetInterval(minutes); };
-                menu.Items.Add(item);
-            }
-            menu.IsOpen = true;
-        }
-
         internal void SetInterval(int minutes)
         {
             settings.Minutes = minutes;
@@ -314,11 +364,12 @@ namespace RandomWall
         {
             timer.Stop();
             IntervalLabel.Text = IntervalName(settings.Minutes);
-            TimerInfo.Visibility = settings.Minutes == 0 ? Visibility.Collapsed : Visibility.Visible;
+            TimerInfo.Visibility = RunInTray ? Visibility.Visible : Visibility.Collapsed;
+            TimerInfo.Text = "При закрытии окна программа останется в области уведомлений.";
             if (settings.Minutes == 0 || !HasFolder || working != null) return;
             timer.Interval = TimeSpan.FromMinutes(settings.Minutes);
             TimerInfo.Text = "Следующая смена в " + DateTime.Now.Add(timer.Interval).ToString("HH:mm") +
-                ". При закрытии окна таймер продолжит работу в области уведомлений.";
+                ". " + TimerInfo.Text;
             timer.Start();
         }
 

@@ -40,6 +40,9 @@
     <Reference Include="PresentationCore"/>
     <Compile Include="src\*.cs"/>
     <Page Include="src\MainWindow.xaml"/>
+    <Page Include="src\GalleryWindow.xaml"/>
+    <Page Include="src\HotkeyWindow.xaml"/>
+    <Page Include="src\IntervalMenu.xaml"/>
     <Page Include="src\Landscape.xaml"/>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets"/>

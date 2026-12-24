@@ -6,7 +6,7 @@ using System.Windows;
 [assembly: AssemblyTitle("RandomWall")]
 [assembly: AssemblyDescription("Случайные обои для рабочего стола")]
 [assembly: AssemblyProduct("RandomWall")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
 
 namespace RandomWall
 {

@@ -9,18 +9,20 @@ namespace RandomWall
     internal sealed class Selection
     {
         public readonly string FileName;
-        public readonly int Count;
+        public int Count { get; set; }
+        public bool InFolder { get; set; }
         public readonly BitmapSource Preview;
 
         private Selection(string path, int count, BitmapSource preview)
         {
             FileName = path;
             Count = count;
+            InFolder = true;
             Preview = preview;
         }
 
         // Scan again on each change so additions and deletions take effect immediately.
-        public static Selection Next(string folder, bool recursive, string avoid, string preferred,
+        public static Selection Next(string folder, bool recursive, string avoid,
                                      CancellationToken token)
         {
             var files = Pictures.Scan(folder, recursive, token);
@@ -35,19 +37,12 @@ namespace RandomWall
                 files.RemoveAt(previous);
                 files.Add(last);
             }
-            int first = files.FindIndex(p => string.Equals(p, preferred, StringComparison.OrdinalIgnoreCase));
-            if (first > 0)
-            {
-                string choice = files[first];
-                files.RemoveAt(first);
-                files.Insert(0, choice);
-            }
             foreach (string path in files)
             {
                 token.ThrowIfCancellationRequested();
                 try
                 {
-                    return new Selection(path, files.Count, Decode(path));
+                    return FromFile(path, files.Count);
                 }
                 catch (Exception ex)
                 {
@@ -57,6 +52,12 @@ namespace RandomWall
                 }
             }
             throw new InvalidDataException("Не удалось открыть изображения. Проверьте файлы и права доступа к ним.");
+        }
+
+        // An explicit choice must never silently fall back to a different file.
+        public static Selection FromFile(string path, int count)
+        {
+            return new Selection(path, count, Decode(path));
         }
 
         private static BitmapSource Decode(string path)
